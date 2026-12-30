@@ -1,0 +1,147 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--a:#b9e4bc;--soft:color-mix(in srgb,var(--a) 30%,#fff)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 sans-serif;background:#fff;color:#222}
+header{display:flex;align-items:center;gap:12px;background:var(--soft);padding:14px;border-radius:0 0 22px 22px}header b{font-size:18px}
+main{padding:14px}button,input,select,textarea{font:inherit;color:#222;background:#fff;border:1px solid #ddd;border-radius:12px;padding:10px}
+input,select,textarea,.wide{width:100%;margin:5px 0}button{font-weight:bold}.go,.on{background:var(--a);border-color:var(--a)}
+#tabs,.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 14px}.chips{padding:4px 0}#tabs button,.chips button{border-radius:30px;white-space:nowrap}
+#menu{position:fixed;inset:0 30% 0 0;background:#fff;padding:20px;box-shadow:0 0 0 100vmax #0006;z-index:2;overflow:auto}#menu button{width:100%;text-align:left;border:0}
+.card{background:var(--soft);border-radius:20px;padding:16px;margin:10px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.grid button{padding:16px 4px}
+.center{text-align:center;padding-top:12vh}.big{font-size:80px}
+#note{min-height:280px;border:1px solid #ddd;border-radius:16px;padding:0 12px;line-height:28px}
+.lined{background:repeating-linear-gradient(#fff 0 27px,#cde 27px 28px)}.graph{background:linear-gradient(#dde 1px,#0000 1px) 0 0/28px 28px,linear-gradient(90deg,#dde 1px,#fff0 1px) 0 0/28px 28px}
+.art{width:100%;display:block;border-radius:16px}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tiles button{padding:6px;box-shadow:0 4px 14px #0001}
+.chip{position:relative;flex:none;padding-top:8px}.chips{align-items:flex-end}.chips>button{flex:none}
+.chips .x{position:absolute;top:0;right:-4px;width:20px;height:20px;padding:0;border-radius:50%;line-height:16px;background:#fff;color:#b00020;opacity:0}
+.chip:hover .x,.chip .x:focus{opacity:1}@media(hover:none){.chips .x{opacity:1}}
+.shade{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:4;padding:20px}.dialog{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:340px}.dialog button{margin-right:8px}
+body{background:#fdf9f3;padding-bottom:76px}header{background:#fdf9f3;border-bottom:1px solid #eee;border-radius:0}
+#dock{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #eee;padding:8px;z-index:1}#dock button{flex:1;border:0;font-size:11px;padding:8px 0}
+.card{box-shadow:0 6px 18px #0000000f}.pager{display:flex;gap:10px;margin:8px 0}.pager button{flex:1}.flip{min-height:220px;font-size:20px;box-shadow:0 8px 24px #0000001a}
+.time{font-size:64px;font-weight:bold}.center2{text-align:center}progress{accent-color:var(--a)}
+footer{text-align:center;font-size:12px;color:#777;padding:14px}[hidden]{display:none!important}
+</style></head><body>
+<header id="top"><button id="burger" aria-label="Menu">☰</button><b id="title"></b></header>
+<div id="menu" hidden></div><nav id="tabs"></nav><main id="view"></main>
+<nav id="dock" hidden></nav>
+<footer>© 2026 Adya Satapathy. All rights reserved.</footer>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const btn=(x,f,c)=>{const b=el('button',x,c);b.onclick=f;return b};
+const box=(c,...k)=>{const d=el('div',null,c);d.append(...k);return d};
+const q=(s,...a)=>JSON.parse(DB.query(s,JSON.stringify(a.map(String))));
+const run=(s,...a)=>{const ok=DB.exec(s,JSON.stringify(a.map(String)));if(!ok)alert('Could not save.');return ok};
+const pages=['Home','Notes','Guide','Cards','Quiz','Translate','Timer'];
+const subjects=['Maths','Physics','Biology','Chemistry','History','Civics','Geography','French','English'];
+try{const x=JSON.parse(localStorage.subjects);if(x.length)subjects.splice(0,99,...x)}catch(e){}
+const themes={Mint:'#b9e4bc',Coral:'#ffaaa5',Pink:'#ffbfd6',Orange:'#ffc9a3',Yellow:'#ffe58a',Blue:'#b5d8fa',Purple:'#d3bdf5'};
+let page='Landing',subject=subjects[0];
+const S='stroke="#34324a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const scenes={
+Maths:['#ffe9c7','<path fill="#ffd166" d="M20 98V28l70 70z"/><path fill="none" d="M34 84V62l22 22z"/><rect fill="#b5d8fa" x="100" y="22" width="44" height="72" rx="6"/><path d="M108 36h28M110 54h6M128 54h6M110 68h6M128 68h6M110 82h6M128 82h6"/>'],
+Physics:['#dbeafe','<g fill="none"><ellipse cx="80" cy="60" rx="52" ry="18"/><ellipse cx="80" cy="60" rx="52" ry="18" transform="rotate(60 80 60)"/><ellipse cx="80" cy="60" rx="52" ry="18" transform="rotate(120 80 60)"/></g><circle fill="#ff8a80" cx="80" cy="60" r="11"/><circle fill="#ffd166" cx="132" cy="60" r="6"/>'],
+Biology:['#dcf5dd','<path fill="#8fd19e" d="M24 92C20 40 62 20 100 22c4 48-30 80-76 70z"/><path fill="none" d="M24 92Q56 60 82 40M48 70l-2-20M62 56l22 2"/><path fill="none" d="M112 30c36 20-20 40 16 62M128 30c-36 20 20 40-16 62M112 42h16M112 80h16"/>'],
+Chemistry:['#f3e8ff','<path fill="#fff" d="M55 18h26M60 18v30L34 96q-3 8 8 8h52q11 0 8-8L76 48V18"/><path fill="#c4a5f5" d="M47 74h42l12 24H35z"/><path fill="#fff" d="M112 34h20v60a10 10 0 01-20 0z"/><path fill="#ff9ecb" d="M112 66h20v28a10 10 0 01-20 0z"/><circle fill="#fff" cx="66" cy="84" r="5"/>'],
+History:['#fdebd3','<path fill="#fff7e8" d="M30 36L80 12l50 24zM34 92h92v12H34z"/><g fill="#f4c98b"><path d="M40 40h14v52H40zM73 40h14v52H73zM106 40h14v52h-14z"/></g>'],
+Civics:['#ffe0e0','<path d="M80 22v76M36 36h88"/><path fill="#ffd166" d="M18 70h36q-18 26-36 0zM106 70h36q-18 26-36 0z"/><path fill="none" d="M18 70l18-34 18 34M106 70l18-34 18 34"/><path fill="#f4a3a3" d="M54 98h52v10H54z"/>'],
+Geography:['#d8f3f6','<circle fill="#9bd4f5" cx="80" cy="56" r="40"/><path fill="#8fd19e" d="M55 30q22-8 26 8t-14 18q-4 18-18 4t6-30zM94 56q20-6 22 8-8 20-20 24z"/><path fill="none" d="M80 96v10M58 108h44"/>'],
+French:['#e5e9ff','<path fill="none" d="M80 14L56 104M80 14l24 90M69 56h22M62 82q18-16 36 0"/><path fill="#fff" d="M14 24h38v26H34l-10 12V50H14z"/><path fill="#ff8a80" d="M118 26h26v24h-26z"/>'],
+English:['#fff3bf','<path fill="#fff" d="M80 38q-28-20-60-8v62q32-12 60 8 28-20 60-8V30q-32-12-60 8z"/><path fill="none" d="M80 38v62M32 48q18-4 36 4M32 66q18-4 36 4M92 52q18-8 36-4M92 70q18-8 36-4"/>'],
+Welcome:['#e2f6e5','<circle fill="#ffd166" cx="138" cy="20" r="11"/><g fill="#6d5a8e"><circle cx="40" cy="44" r="18"/><circle cx="118" cy="44" r="18"/></g><g fill="#ffd9bd"><circle cx="40" cy="48" r="14"/><circle cx="118" cy="48" r="14"/></g><path fill="#ff9e9e" d="M18 90q2-28 22-28t22 28z"/><path fill="#9bc7f5" d="M96 90q2-28 22-28t22 28z"/><path fill="#fff" d="M80 68l-24-8v22l24 8 24-8V60z"/><path fill="#d9a877" d="M6 90h148v9H6z"/><path d="M20 99v17M140 99v17M35 47h1M45 47h1M113 47h1M123 47h1"/>']};
+const art=name=>{const [bg,body]=scenes.hasOwnProperty(name)?scenes[name]:scenes.Welcome,i=el('img',null,'art');i.alt=name+' illustration';i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" rx="16" fill="${bg}"/><g ${S}>${body}</g></svg>`);return i};
+const user=()=>q('SELECT * FROM User LIMIT 1')[0];
+const paint=c=>{document.documentElement.style.setProperty('--a',c);localStorage.theme=c};
+paint(localStorage.theme||themes.Mint);
+function go(p){if(!user()&&p!=='Register'&&p!=='Preferences')p='Landing';page=p;$('#menu').hidden=true;draw()}
+window.back=()=>{if(!$('#menu').hidden){$('#menu').hidden=true;return true}if(page==='Home'||page==='Landing')return false;go('Home');return true};
+function draw(){
+ const u=user(),v=$('#view');v.replaceChildren();
+ $('#top').hidden=page==='Landing'&&!!u;$('#title').textContent=page==='Landing'?'Bloomwise':page;
+ $('#tabs').hidden=!u||!pages.includes(page);
+ $('#tabs').replaceChildren(...pages.map(p=>btn(p,()=>go(p),p===page?'on':'')));
+ if(['Notes','Guide','Cards','Quiz'].includes(page))v.append(chips());
+ if(['Notes','Guide','Cards','Quiz'].includes(page)){const h=art(subject);h.style.maxHeight='180px';v.append(h)}
+ if(page==='Translate')v.append(art('French'));
+ views[page](v,u);
+ $('#dock').hidden=!u||!pages.concat('Preferences').includes(page);
+ $('#dock').replaceChildren(...[['🏠','Home'],['📝','Notes'],['🃏','Cards'],['⏱️','Timer'],['🎨','Preferences']].map(([i,p])=>btn(i+' '+(p==='Preferences'?'Themes':p),()=>go(p),p===page?'on':'')));
+}
+$('#burger').onclick=()=>{const m=$('#menu'),list=[...pages,'Preferences'];if(!user())list.push('New User');
+ m.replaceChildren(el('h2','🌸 Bloomwise'),...list.map(p=>btn(p,()=>go(p==='New User'?'Register':p),p===page?'on':'')),btn('✕ Close',()=>m.hidden=true));m.hidden=false};
+const field=(label,input)=>{input.setAttribute('aria-label',label);const l=el('label',label);l.append(input);return l};
+const pick=list=>{const s=el('select');s.append(new Option('Select',''),...list.map(x=>new Option(x,x)));return s};
+function items(v,table,cols,labels,show){
+ const u=user(),inputs=labels.map(l=>{const i=el('textarea');i.rows=2;i.placeholder=l;i.setAttribute('aria-label',l);return i});
+ v.append(...inputs,btn('Save',()=>{const a=inputs.map(i=>i.value.trim());if(a.some(x=>!x))return alert('Please fill in every box.');
+ if(run(`INSERT INTO ${table}(user_id,subject,${cols}) VALUES(?,?,${a.map(()=>'?')})`,u.user_id,subject,...a))draw()},'go wide'));
+ q(`SELECT * FROM ${table} WHERE user_id=? AND subject=? ORDER BY id DESC`,u.user_id,subject).forEach(r=>{const c=show(r);c.append(el('br'),btn('Delete',()=>{if(confirm('Delete this?')){run(`DELETE FROM ${table} WHERE id=?`,r.id);draw()}}));v.append(c)});
+}
+const saveSubjects=()=>{localStorage.subjects=JSON.stringify(subjects);draw()};
+function ask(text,ok,onOk,input){const d=box('dialog',el('p',text)),m=box('shade',d),close=()=>m.remove();if(input)d.append(input);
+ d.append(btn('Cancel',close),btn(ok,()=>{close();onOk()},'go'));document.body.append(m)}
+function chips(){const edit=page==='Notes',row=box('chips',...subjects.map(x=>{const w=box('chip',btn(x,()=>{subject=x;draw()},x===subject?'on':''));
+ if(edit&&subjects.length>1){const c=btn('×',()=>ask(`Remove ${x}? It leaves every page. Saved work is kept and returns if you add ${x} again.`,'Remove',()=>{subjects.splice(subjects.indexOf(x),1);if(subject===x)subject=subjects[0];saveSubjects()}),'x');c.setAttribute('aria-label','Remove '+x);w.append(c)}return w}));
+ if(edit)row.append(btn('+ Add More',()=>{const i=el('input');i.maxLength=30;i.placeholder='Subject name';i.setAttribute('aria-label','Subject name');
+ ask('Add a subject','Add',()=>{const t=i.value.trim();if(!t)return;const same=subjects.find(y=>y.toLowerCase()===t.toLowerCase());if(same){subject=same;draw()}else{subjects.push(t);subject=t;saveSubjects()}},i);i.focus()}));
+ return row}
+let left=1500,tick=null;
+const clock=()=>`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;
+function player(v,table,face){const rows=q(`SELECT * FROM ${table} WHERE user_id=? AND subject=? ORDER BY id`,user().user_id,subject);if(!rows.length){v.append(el('div',`No ${table==='Cards'?'flashcards':'questions'} yet. Add your first one below.`,'card'));return}
+ let i=0,score=0,done=new Set();const stage=el('div'),bar=el('progress');bar.max=rows.length;bar.style.width='100%';
+ const show=()=>{bar.value=i+1;stage.replaceChildren(el('p',`${i+1} of ${rows.length}`),face(rows[i],ok=>{if(done.has(i))return;done.add(i);if(ok)score++;stage.append(el('p',`Score: ${score} of ${done.size}`))}),box('pager',btn('‹ Previous',()=>{i=(i+rows.length-1)%rows.length;show()}),btn('Next ›',()=>{i=(i+1)%rows.length;show()},'go')))};
+ v.append(bar,stage);show()}
+const views={
+Timer(v){const t=el('div',clock(),'time');t.id='time';
+ v.append(box('card center2',el('h2','Focus session'),t,btn(tick?'Pause':'Start',()=>{if(tick){clearInterval(tick);tick=null}else tick=setInterval(()=>{left--;if(left<=0){clearInterval(tick);tick=null;left=1500;alert('Great work! Take a short break.');if(page==='Timer')draw()}const e=$('#time');if(e)e.textContent=clock()},1000);draw()},'go'),btn('Reset',()=>{clearInterval(tick);tick=null;left=1500;draw()})));},
+Landing(v,u){
+ const c=box('center',art('Welcome'),el('h1',u?`Welcome back, ${u.first_name}!`:'Welcome to Bloomwise'),el('p','Your journey in learning.'));v.append(c);
+ if(u)setTimeout(()=>{if(page==='Landing')go('Home')},1800);else c.append(btn('New User',()=>go('Register'),'go wide'));
+},
+Register(v){
+ const f={'First Name':el('input'),'Last Name':el('input'),'Date of Birth':el('input'),'Gender':pick(['Female','Male','Non-binary','Prefer not to say']),'Email Id':el('input'),'Phone Number':el('input'),
+ 'Occupation':pick('Student,Teacher,Professor,Software Engineer,Architect,Doctor,Nurse,Dentist,Pharmacist,Scientist,Researcher,Civil Engineer,Mechanical Engineer,Electrical Engineer,Data Analyst,Designer,Artist,Writer,Journalist,Lawyer,Judge,Accountant,Banker,Manager,Entrepreneur,Sales Professional,Marketing Professional,Consultant,Government Employee,Police Officer,Armed Forces,Pilot,Chef,Farmer,Electrician,Plumber,Carpenter,Driver,Photographer,Musician,Actor,Athlete,Social Worker,Librarian,Homemaker,Retired,Unemployed,Other'.split(','))};
+ f['Date of Birth'].type='date';f['Date of Birth'].max=new Date().toISOString().slice(0,10);f['Email Id'].type='email';f['Phone Number'].type='tel';
+ Object.entries(f).forEach(([l,i])=>v.append(field(l,i)));
+ v.append(btn('Register',()=>{const a=Object.values(f).map(i=>i.value.trim());
+ if(a.some(x=>!x))return alert('Please fill in every field.');
+ if(a[2]>f['Date of Birth'].max)return alert('Date of Birth cannot be in the future.');
+ if(!/^\S+@\S+\.\S+$/.test(a[4]))return alert('Please enter a valid email.');
+ if(!/^\+?[\d\s-]{7,15}$/.test(a[5]))return alert('Please enter a valid phone number.');
+ if(run('INSERT INTO User(first_name,last_name,dob,gender,email,phone,occupation) VALUES(?,?,?,?,?,?,?)',...a))go('Home')},'go wide'));
+},
+Home(v,u){
+ const n=t=>q(`SELECT COUNT(*) n FROM ${t} WHERE user_id=?`,u.user_id)[0].n;
+ const find=el('input');find.type='search';find.placeholder='🔍 Search your subjects';find.setAttribute('aria-label','Search subjects');find.oninput=()=>document.querySelectorAll('.tiles button').forEach(t=>t.hidden=!t.textContent.toLowerCase().includes(find.value.toLowerCase()));
+ v.append(find,box('pager',btn('+ New note',()=>go('Notes'),'go'),btn('+ Flashcards',()=>go('Cards'))),box('card',art('Welcome'),el('b',`👩‍🎓 ${u.first_name} ${u.last_name}`),el('div',u.occupation),el('div',`${n('Notes')} notes · ${n('Cards')} cards · ${n('Quiz')} quiz questions`)),el('h3','Must try'),
+ box('grid',...['📝 Notes','📖 Guide','🃏 Cards','❓ Quiz','🌐 Translate'].map(x=>btn(x,()=>go(x.split(' ')[1])))),el('h3','Subjects'),
+ box('tiles',...subjects.map(x=>{const t=btn('',()=>{subject=x;go('Notes')});t.append(art(x),el('div',x));return t})));
+},
+Notes(v,u){
+ const old=q('SELECT * FROM Notes WHERE user_id=? AND subject=?',u.user_id,subject)[0];
+ const n=el('div');n.id='note';n.contentEditable=true;n.innerHTML=old?old.content:'';n.setAttribute('aria-label','Notes');n.className=localStorage.paper||'lined';
+ n.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+ let id=old&&old.id;
+ n.oninput=()=>{if(id)run('UPDATE Notes SET content=? WHERE id=?',n.innerHTML,id);else{run('INSERT INTO Notes(user_id,subject,content) VALUES(?,?,?)',u.user_id,subject,n.innerHTML);id=q('SELECT last_insert_rowid() id')[0].id}};
+ const tool=(t,c,a)=>{const b=btn(t,()=>{document.execCommand(c,false,a);n.oninput()});b.onmousedown=e=>e.preventDefault();return b};
+ const paper=pick(['lined','graph','blank']);paper.value=n.className;paper.onchange=()=>{localStorage.paper=n.className=paper.value||'lined'};
+ v.append(box('chips',tool('B','bold'),tool('I','italic'),tool('U','underline'),tool('A+','fontSize',5),tool('A','fontSize',3),...['🌸','⭐','💖','🎀','💡'].map(s=>tool(s,'insertText',s))),field('Paper',paper),n);
+},
+Guide(v){items(v,'Guide','content',['Write a study guide point'],r=>el('div',r.content,'card'))},
+Cards(v){player(v,'Cards',r=>{let back=false;const b=btn(r.question,()=>{back=!back;b.textContent=back?r.answer:r.question;b.classList.toggle('on',back)},'flip wide');return b});v.append(el('h3','Add and manage'));items(v,'Cards','question,answer',['Question (front)','Answer (back)'],r=>box('card',el('b',r.question),el('div',r.answer)))},
+Quiz(v){player(v,'Quiz',(r,mark)=>{const c=box('card',el('b',r.question)),res=el('div');[r.answer,r.wrong1,r.wrong2].sort(()=>Math.random()-.5).forEach(o=>c.append(btn(o,()=>{const ok=o===r.answer;res.textContent=ok?'✅ Correct!':'❌ Not quite. Answer: '+r.answer;mark(ok)},'wide')));c.append(res);return c});v.append(el('h3','Add and manage'));
+ items(v,'Quiz','question,answer,wrong1,wrong2',['Question','Correct answer','Wrong answer 1','Wrong answer 2'],r=>box('card',el('b',r.question),el('div',r.answer)))},
+Translate(v){
+ const t=el('textarea');t.rows=6;const to=pick([]);Object.entries({English:'en',Hindi:'hi',Odia:'or',Bengali:'bn',Tamil:'ta',Telugu:'te',French:'fr',Spanish:'es',German:'de',Japanese:'ja',Chinese:'zh-CN',Arabic:'ar'}).forEach(([k,c])=>to.append(new Option(k,c)));to.value='en';
+ v.append(field('Text to translate',t),field('Translate into',to),btn('Open in Google Translate',()=>{if(t.value.trim())DB.translate(t.value,to.value||'en')},'go wide'),el('p','Needs internet.'));
+},
+Preferences(v){
+ v.append(el('h3','Choose your theme'),box('grid',...Object.entries(themes).map(([n,c])=>{const b=btn(n,()=>paint(c));b.style.background=c;return b})));
+ const i=el('input');i.type='text';i.placeholder='#a8e6e0';
+ v.append(field('Or type any color name or code',i),btn('Apply my color',()=>{if(CSS.supports('color',i.value))paint(i.value);else alert('That is not a color. Try teal or #a8e6e0.')},'wide'));
+ const r=el('input'),g=['red','green','blue'].map(()=>0);
+ ['Red','Green','Blue'].forEach((n,k)=>{const s=el('input');s.type='range';s.max=255;s.value=200;g[k]=s;s.oninput=()=>paint(`rgb(${g.map(x=>x.value)})`);v.append(field(n,s))});
+}};
+go('Landing');
+</script></body></html>
